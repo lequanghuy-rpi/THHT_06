@@ -1,0 +1,87 @@
+<mxfile host="app.diagrams.net" modified="2026-11-30T15:00:00.000Z" agent="Antigravity" version="22.1.0" type="device">
+  <diagram id="academic-lms-dataflow" name="Kien_Truc_Va_Luong_Du_Lieu">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- BOUNDARY ACADEMIC SYSTEM -->
+        <mxCell id="box_academic" value="HỆ THỐNG ACADEMIC (SYSTEM OF RECORD)" style="swimlane;whiteSpace=wrap;html=1;startSize=30;fillColor=#E8F0FE;strokeColor=#4285F4;fontStyle=1;fontSize=13;fontColor=#174EA6;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="340" y="80" width="460" height="420" as="geometry" />
+        </mxCell>
+
+        <!-- SERVER NODE -->
+        <mxCell id="node_server" value="&lt;b&gt;Academic Backend API&lt;/b&gt;&lt;br&gt;(Node.js / Express :3000)&lt;br&gt;&lt;i&gt;Prisma Client ORM&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4285F4;strokeWidth=2;fontSize=12;" vertex="1" parent="box_academic">
+          <mxGeometry x="40" y="70" width="180" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- DB NODE -->
+        <mxCell id="node_db" value="&lt;b&gt;MySQL CSDL Gốc&lt;/b&gt;&lt;br&gt;(academic_db)&lt;br&gt;Table: students" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#E6F4EA;strokeColor=#34A853;strokeWidth=2;fontSize=12;" vertex="1" parent="box_academic">
+          <mxGeometry x="270" y="65" width="150" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- LOG FILE NODE -->
+        <mxCell id="node_log" value="&lt;b&gt;File Nhật Ký Lỗi&lt;/b&gt;&lt;br&gt;academic_sync.log&lt;br&gt;&lt;span style=&quot;font-size: 10px; color: #EA4335;&quot;&gt;[ECONNREFUSED]&lt;/span&gt;" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;fillColor=#FFF0F2;strokeColor=#D93025;strokeWidth=1.5;fontSize=11;size=14;" vertex="1" parent="box_academic">
+          <mxGeometry x="50" y="270" width="160" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- CONNECTION: API -> DB -->
+        <mxCell id="flow_update_db" value="&lt;b&gt;(2) UPDATE email&lt;/b&gt;&lt;br&gt;Prisma ORM" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#34A853;strokeWidth=2;fontColor=#137333;fontSize=11;" edge="1" parent="box_academic" source="node_server" target="node_db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- CONNECTION: API -> LOG -->
+        <mxCell id="flow_log" value="&lt;b&gt;(4b) Bắt lỗi &amp; Ghi log&lt;/b&gt;&lt;br&gt;try/catch catch(err)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D93025;strokeWidth=2;dashed=1;fontColor=#A50E0E;fontSize=11;" edge="1" parent="box_academic" source="node_server" target="node_log">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- CLIENT / USER -->
+        <mxCell id="node_client" value="&lt;b&gt;Người Dùng / Client&lt;/b&gt;&lt;br&gt;(Postman / Trình duyệt)" style="shape=actor;whiteSpace=wrap;html=1;fillColor=#FEF7E0;strokeColor=#FBBC04;strokeWidth=2;fontSize=12;fontColor=#B06000;" vertex="1" parent="1">
+          <mxGeometry x="80" y="165" width="100" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- BOUNDARY LMS -->
+        <mxCell id="box_lms" value="HỆ THỐNG LMS (CONSUMER)" style="swimlane;whiteSpace=wrap;html=1;startSize=30;fillColor=#FCE8E6;strokeColor=#EA4335;fontStyle=1;fontSize=13;fontColor=#C5221F;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="890" y="80" width="230" height="420" as="geometry" />
+        </mxCell>
+
+        <!-- LMS NODE -->
+        <mxCell id="node_lms" value="&lt;b&gt;LMS Webhook API&lt;/b&gt;&lt;br&gt;POST :3001/api/sync/email&lt;br&gt;&lt;br&gt;&lt;span style=&quot;color: #D93025; font-weight: bold; background-color: #FCE8E6; padding: 2px;&quot;&gt;[OFFLINE / UNREACHABLE]&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D93025;strokeWidth=2;fontSize=12;" vertex="1" parent="box_lms">
+          <mxGeometry x="25" y="70" width="180" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- FLOW 1: CLIENT -> ACADEMIC API -->
+        <mxCell id="flow_1" value="&lt;b&gt;(1) PUT /api/students/:id/email&lt;/b&gt;&lt;br&gt;Body: { &quot;new_email&quot;: &quot;...&quot; }" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1A73E8;strokeWidth=2;fontColor=#174EA6;fontSize=11;" edge="1" parent="1" source="node_client" target="node_server">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- FLOW 3: ACADEMIC -> LMS (BROKEN) -->
+        <mxCell id="flow_3" value="&lt;b&gt;(3) POST Webhook Sync&lt;/b&gt;&lt;br&gt;Payload: {student_id, old_email, new_email}&lt;br&gt;&lt;b style=&quot;color:#D93025;&quot;&gt;❌ ĐỨT ĐOẠN (ECONNREFUSED / Timeout)&lt;/b&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D93025;strokeWidth=3;dashed=1;fontColor=#A50E0E;fontSize=11;" edge="1" parent="1" source="node_server" target="node_lms">
+          <mxGeometry x="0.1" y="-20" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="215" />
+              <mxPoint x="840" y="215" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- FLOW 5: ACADEMIC -> CLIENT (RESPONSE) -->
+        <mxCell id="flow_5" value="&lt;b&gt;(5) HTTP 200 (Thành công 1 phần)&lt;/b&gt;&lt;br&gt;&quot;Cập nhật Academic OK, LMS sync thất bại&quot;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#FBBC04;strokeWidth=2;fontColor=#B06000;fontSize=11;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_server" target="node_client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="320" y="218" />
+              <mxPoint x="320" y="248" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ANNOTATION / NOTE -->
+        <mxCell id="note_status" value="&lt;b&gt;Trạng thái tích hợp:&lt;/b&gt;&lt;br&gt;• Academic độc lập, CSDL nội bộ an toàn (SoR).&lt;br&gt;• Xử lý lỗi bất đồng bộ nhẹ nhàng (Graceful Degradation).&lt;br&gt;• Tiến trình không bị crash nhờ try/catch." style="shape=callout;whiteSpace=wrap;html=1;perimeter=calloutPerimeter;position2=0.5;fillColor=#FEF7E0;strokeColor=#FBBC04;fontSize=11;fontColor=#3C4043;" vertex="1" parent="1">
+          <mxGeometry x="380" y="530" width="370" height="90" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,22 @@
+// ============================================================
+// Prisma Schema - Hệ thống Academic (Quản lý đào tạo gốc)
+// Database: MySQL
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  student_id String   @id @db.VarChar(10)
+  full_name  String   @db.VarChar(100)
+  email      String   @unique @db.VarChar(150)
+  updated_at DateTime @default(now()) @updatedAt
+
+  @@map("students")
+}

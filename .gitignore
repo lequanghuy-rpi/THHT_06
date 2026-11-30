@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment files
+.env
+*/.env
+*.env.local
+
+# Logs
+*.log
+*/academic_sync.log
+
+# IDE & Tool configs
+.agents/
+.claude/
+.windsurf/
+skills-lock.json
+
+# OS files
+Thumbs.db
+.DS_Store
