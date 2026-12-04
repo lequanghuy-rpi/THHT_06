@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Academic - Quản lý Email Sinh viên</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      padding: 24px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      color: #111827;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .status-banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .status-banner.success {
+      display: block;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      color: #065f46;
+    }
+    .status-banner.error {
+      display: block;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+    .status-banner.warning {
+      display: block;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+    }
+    tr:hover {
+      background: #f9fafb;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .btn-secondary:hover {
+      background: #d1d5db;
+    }
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+    .modal h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>Hệ thống Academic (Nguồn dữ liệu gốc)</h1>
+        <span class="badge">Port 3000 · academic_db</span>
+      </div>
+      <button class="btn-secondary" onclick="loadStudents()">Làm mới danh sách</button>
+    </div>
+
+    <div id="syncStatusBanner" class="status-banner"></div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Mã SV</th>
+          <th>Họ và tên</th>
+          <th>Email hiện tại</th>
+          <th>Cập nhật lần cuối</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody id="studentTableBody">
+        <tr><td colspan="5">Đang tải dữ liệu...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="emailModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Đổi email sinh viên</h2>
+      <form id="changeEmailForm">
+        <div class="form-group">
+          <label>Sinh viên</label>
+          <input type="text" id="modalStudentInfo" disabled />
+        </div>
+        <div class="form-group">
+          <label>Email hiện tại</label>
+          <input type="text" id="modalOldEmail" disabled />
+        </div>
+        <div class="form-group">
+          <label for="modalNewEmail">Email mới</label>
+          <input type="email" id="modalNewEmail" required placeholder="vd: ten.moi@university.edu.vn" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Hủy</button>
+          <button type="submit" id="submitBtn" class="btn-primary">Lưu &amp; Đồng bộ LMS</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentStudentId = null;
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text == null ? '' : String(text);
+      return div.innerHTML;
+    }
+
+    function showBanner(type, htmlMessage) {
+      const banner = document.getElementById('syncStatusBanner');
+      banner.className = 'status-banner ' + type;
+      banner.innerHTML = htmlMessage;
+    }
+
+    async function loadStudents() {
+      const tbody = document.getElementById('studentTableBody');
+      try {
+        const res = await fetch('/api/students');
+        const result = await res.json();
+        if (!res.ok || !result.success) {
+          throw new Error(result.message || 'Không thể tải danh sách sinh viên');
+        }
+
+        if (!result.data.length) {
+          tbody.innerHTML = '<tr><td colspan="5">Chưa có sinh viên nào.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = result.data
+          .map((sv) => {
+            const updatedAt = new Date(sv.updated_at).toLocaleString('vi-VN');
+            return `
+              <tr>
+                <td><strong>${escapeHtml(sv.student_id)}</strong></td>
+                <td>${escapeHtml(sv.full_name)}</td>
+                <td>${escapeHtml(sv.email)}</td>
+                <td>${escapeHtml(updatedAt)}</td>
+                <td>
+                  <button
+                    class="btn-primary"
+                    onclick="openModal('${escapeHtml(sv.student_id)}', '${escapeHtml(sv.full_name)}', '${escapeHtml(sv.email)}')"
+                  >
+                    Đổi email
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5">Lỗi: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function openModal(studentId, fullName, currentEmail) {
+      currentStudentId = studentId;
+      document.getElementById('modalStudentInfo').value = `${studentId} - ${fullName}`;
+      document.getElementById('modalOldEmail').value = currentEmail;
+      document.getElementById('modalNewEmail').value = currentEmail;
+      document.getElementById('emailModal').classList.add('open');
+      document.getElementById('modalNewEmail').focus();
+    }
+
+    function closeModal() {
+      currentStudentId = null;
+      document.getElementById('emailModal').classList.remove('open');
+    }
+
+    document.getElementById('changeEmailForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentStudentId) return;
+
+      const submitBtn = document.getElementById('submitBtn');
+      const newEmail = document.getElementById('modalNewEmail').value.trim();
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang xử lý...';
+
+      try {
+        const res = await fetch(`/api/students/${encodeURIComponent(currentStudentId)}/email`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ new_email: newEmail }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          showBanner('error', `<strong>Cập nhật thất bại:</strong> ${escapeHtml(data.message || 'Lỗi không xác định')}`);
+        } else if (data.sync && data.sync.ok) {
+          showBanner(
+            'success',
+            `<strong>Thành công!</strong> Đã đổi email cho <strong>${escapeHtml(data.student.student_id)}</strong> thành <code>${escapeHtml(data.student.email)}</code>.<br/>
+             <strong>Đồng bộ LMS:</strong> Thành công (HTTP ${escapeHtml(data.sync.status)}) - ${escapeHtml(data.sync.message)}`
+          );
+          closeModal();
+          await loadStudents();
+        } else {
+          const syncMsg = data.sync ? `${data.sync.message} (Status: ${data.sync.status})` : 'Không rõ nguyên nhân';
+          showBanner(
+            'warning',
+            `<strong>Academic đã lưu email mới</strong> cho <strong>${escapeHtml(data.student.student_id)}</strong>, nhưng <strong>đồng bộ sang LMS thất bại</strong>:<br/>
+             ${escapeHtml(syncMsg)}`
+          );
+          closeModal();
+          await loadStudents();
+        }
+      } catch (err) {
+        showBanner('error', `<strong>Lỗi kết nối:</strong> ${escapeHtml(err.message)}`);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Lưu & Đồng bộ LMS';
+      }
+    });
+
+    loadStudents();
+  </script>
+</body>
+</html>

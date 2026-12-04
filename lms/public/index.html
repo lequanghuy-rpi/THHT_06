@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống LMS - Quản lý Đồng bộ Email Sinh viên</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+      padding: 20px 24px;
+      border: 1px solid #eef2f7;
+    }
+
+    /* Banner chế độ bảo trì / lỗi API */
+    .maintenance-banner {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #f87171;
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .maintenance-banner.active {
+      display: flex;
+    }
+    .api-error-banner {
+      display: none;
+      background: #fff7ed;
+      border: 1px solid #fb923c;
+      color: #9a3412;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .api-error-banner.active {
+      display: flex;
+    }
+
+    /* Header & thanh công cụ */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .title-group h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: #111827;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      background: #ede9fe;
+      color: #5b21b6;
+    }
+    .controls-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Switch toggle */
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 7px 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch-label.danger-active {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+    .switch-label input {
+      accent-color: #dc2626;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      margin: 0;
+    }
+    .switch-label.auto-refresh input {
+      accent-color: #2563eb;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #d1d5db;
+    }
+    .btn-danger-outline {
+      background: #fff1f2;
+      color: #be123c;
+      border: 1px solid #fecdd3;
+    }
+    .btn-danger-outline:hover:not(:disabled) {
+      background: #ffe4e6;
+    }
+    .btn-danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: #b91c1c;
+    }
+
+    /* 4 Thẻ thống kê */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .stat-card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      border: 1px solid #eef2f7;
+    }
+    .stat-label {
+      font-size: 13px;
+      color: #6b7280;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .stat-value.small-text {
+      font-size: 16px;
+      line-height: 1.4;
+      padding-top: 6px;
+    }
+    .stat-card.success { border-left: 4px solid #16a34a; }
+    .stat-card.success .stat-value { color: #15803d; }
+    .stat-card.failed { border-left: 4px solid #dc2626; }
+    .stat-card.failed .stat-value { color: #b91c1c; }
+    .stat-card.total { border-left: 4px solid #2563eb; }
+    .stat-card.recent { border-left: 4px solid #7c3aed; }
+
+    /* Thẻ giải thích Quyền sở hữu dữ liệu (collapsible) */
+    .ownership-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .ownership-header h2 {
+      margin: 0;
+      font-size: 16px;
+      color: #111827;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ownership-toggle-icon {
+      font-size: 13px;
+      color: #6b7280;
+      font-weight: 600;
+    }
+    .ownership-body {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #e5e7eb;
+      display: none;
+    }
+    .ownership-body.open {
+      display: block;
+    }
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0;
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+    }
+    .flow-node {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      min-width: 170px;
+    }
+    .flow-node.source {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+    }
+    .flow-node.middleware {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+    .flow-node.target {
+      background: #ede9fe;
+      color: #5b21b6;
+      border: 1px solid #c4b5fd;
+    }
+    .flow-node small {
+      display: block;
+      font-weight: 400;
+      font-size: 11px;
+      margin-top: 2px;
+      opacity: 0.9;
+    }
+    .flow-arrow {
+      font-size: 18px;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .ownership-points {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 14px;
+      color: #374151;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Layout Bảng sinh viên + Panel Timeline bên phải */
+    .students-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .students-layout.panel-open {
+      grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 10px;
+    }
+    .section-header h2 {
+      margin: 0;
+      font-size: 17px;
+      color: #111827;
+    }
+    .muted {
+      color: #6b7280;
+      font-size: 13px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      min-width: 560px;
+    }
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: middle;
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+      white-space: nowrap;
+    }
+
+    /* Dòng sinh viên clickable & highlight */
+    tbody tr.student-row {
+      cursor: pointer;
+      transition: background 0.25s ease;
+    }
+    tbody tr.student-row:hover {
+      background: #f1f5f9;
+    }
+    tbody tr.student-row.selected {
+      background: #eff6ff;
+    }
+    tbody tr.student-row.just-synced {
+      background: #fef9c3 !important;
+    }
+    .synced-tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fde047;
+      color: #713f12;
+      vertical-align: middle;
+    }
+
+    /* Timeline panel bên phải */
+    .timeline-panel {
+      display: none;
+      position: sticky;
+      top: 20px;
+    }
+    .timeline-panel.open {
+      display: block;
+    }
+    .timeline-list {
+      position: relative;
+      padding-left: 18px;
+      margin: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+    .timeline-list::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: #e5e7eb;
+    }
+    .timeline-item {
+      position: relative;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      font-size: 13px;
+    }
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: -16px;
+      top: 14px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #16a34a;
+      border: 2px solid #fff;
+    }
+    .timeline-item.failed::before {
+      background: #dc2626;
+    }
+    .timeline-time {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    /* Bộ lọc & tìm kiếm Sync Logs */
+    .logs-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .tabs {
+      display: inline-flex;
+      background: #f3f4f6;
+      padding: 4px;
+      border-radius: 8px;
+      gap: 4px;
+    }
+    .tab-btn {
+      background: transparent;
+      color: #4b5563;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: #ffffff;
+      color: #111827;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .search-box input {
+      padding: 8px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 13px;
+      min-width: 220px;
+    }
+
+    /* Cột Email cũ -> Email mới & badges */
+    .email-old {
+      text-decoration: line-through;
+      color: #6b7280;
+    }
+    .email-arrow {
+      margin: 0 6px;
+      color: #6b7280;
+    }
+    .email-new {
+      font-weight: 700;
+      color: #111827;
+    }
+    .http-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .http-badge.code-2xx { background: #dcfce7; color: #166534; }
+    .http-badge.code-4xx { background: #fef3c7; color: #92400e; }
+    .http-badge.code-5xx { background: #fee2e2; color: #991b1b; }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status-success { background: #dcfce7; color: #166534; }
+    .status-failed { background: #fee2e2; color: #991b1b; }
+    tr.row-success { background: #f0fdf4; }
+    tr.row-failed { background: #fef2f2; }
+
+    /* Phân trang */
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      font-size: 13px;
+      color: #4b5563;
+    }
+    .pagination-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Skeleton loading */
+    .skeleton-line {
+      height: 16px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Toast góc phải trên */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 360px;
+      width: calc(100vw - 40px);
+    }
+    .toast {
+      padding: 12px 16px;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      font-size: 13px;
+      line-height: 1.45;
+      color: #ffffff;
+      animation: slideIn 0.2s ease-out;
+    }
+    .toast.success { background: #15803d; }
+    .toast.failed { background: #b91c1c; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Modal xác nhận Reset */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 1500;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 430px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+    .modal h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      color: #111827;
+    }
+    .modal p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #4b5563;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .students-layout.panel-open {
+        grid-template-columns: 1fr;
+      }
+      .timeline-panel {
+        position: static;
+      }
+    }
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .card { padding: 16px; }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .search-box input {
+        width: 100%;
+        min-width: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toastContainer" class="toast-container"></div>
+
+  <div class="container">
+    <!-- Banner chế độ ngừng hoạt động -->
+    <div id="maintenanceBanner" class="maintenance-banner">
+      <span>⚠️ Chế độ LMS ngừng hoạt động đang BẬT — Mọi yêu cầu đồng bộ sẽ trả HTTP 503 và ghi SyncLog FAILED.</span>
+      <button class="btn-secondary" onclick="setMaintenance(false)">Tắt chế độ bảo trì</button>
+    </div>
+
+    <!-- Banner thông báo thân thiện khi mất kết nối API -->
+    <div id="apiErrorBanner" class="api-error-banner">
+      <span id="apiErrorMessage">Không thể kết nối tới máy chủ LMS. Vui lòng kiểm tra server và thử lại.</span>
+      <button class="btn-secondary" onclick="refreshAll(true)">Thử lại</button>
+    </div>
+
+    <!-- Header & điều khiển -->
+    <div class="card">
+      <div class="top-bar">
+        <div class="title-group">
+          <h1>Hệ thống LMS (Hệ thống đích)</h1>
+          <span class="badge">Port 3001 · lms_db</span>
+        </div>
+        <div class="controls-group">
+          <label id="maintenanceLabel" class="switch-label">
+            <input type="checkbox" id="maintenanceToggle" onchange="onMaintenanceToggle(event)" />
+            <span>Chế độ LMS ngừng hoạt động</span>
+          </label>
+          <label class="switch-label auto-refresh">
+            <input type="checkbox" id="autoRefreshToggle" checked onchange="onAutoRefreshToggle(event)" />
+            <span id="autoRefreshText">Auto-refresh (5s): Bật</span>
+          </label>
+          <button class="btn-secondary" onclick="refreshAll(true)">Làm mới</button>
+          <button class="btn-danger-outline" onclick="openResetModal()">Reset dữ liệu demo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. 4 Thẻ thống kê -->
+    <div class="stats-grid">
+      <div class="stat-card total">
+        <div class="stat-label">Tổng sinh viên</div>
+        <div id="statTotalStudents" class="stat-value"><div class="skeleton-line" style="width: 60px;"></div></div>
+      </div>
+      <div class="stat-card success">
+        <div class="stat-label">Đồng bộ thành công</div>
+        <div id="statSuccessCount" class="stat-value"><div class="skeleton-line" style="width: 60px;"></div></div>
+      </div>
+      <div class="stat-card failed">
+        <div class="stat-label">Đồng bộ thất bại</div>
+        <div id="statFailedCount" class="stat-value"><div class="skeleton-line" style="width: 60px;"></div></div>
+      </div>
+      <div class="stat-card recent">
+        <div class="stat-label">Lần đồng bộ gần nhất</div>
+        <div id="statLastSynced" class="stat-value small-text"><div class="skeleton-line" style="width: 140px;"></div></div>
+      </div>
+    </div>
+
+    <!-- 5. Khung giải thích Quyền sở hữu dữ liệu (Data Ownership) -->
+    <div class="card">
+      <div class="ownership-header" onclick="toggleOwnership()">
+        <h2>📘 Quyền sở hữu dữ liệu (Data Ownership)</h2>
+        <span id="ownershipToggleIcon" class="ownership-toggle-icon">Mở rộng ▼</span>
+      </div>
+      <div id="ownershipBody" class="ownership-body">
+        <div class="flow-diagram">
+          <div class="flow-node source">
+            Academic
+            <small>Dữ liệu gốc (Source of Truth)</small>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node middleware">
+            API / Middleware (Axios)
+            <small>Đẩy sự kiện + Retry 1s, 2s, 4s</small>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node target">
+            LMS
+            <small>Bản sao phục vụ học tập</small>
+          </div>
+        </div>
+        <ul class="ownership-points">
+          <li><strong>Academic là Source of Truth:</strong> Hệ thống phòng đào tạo giữ hồ sơ định danh và email chính thức của sinh viên; LMS chỉ lưu bản sao phục vụ học tập.</li>
+          <li><strong>Luồng đồng bộ một chiều:</strong> Mọi thay đổi email phải xuất phát từ Academic → qua Middleware → cập nhật xuống LMS.</li>
+          <li><strong>Vì sao LMS không được sửa email gốc:</strong> Nếu cho phép sửa trực tiếp trên LMS, hai hệ thống sẽ bị lệch dữ liệu khi Academic cập nhật lại hoặc khi đối soát tài khoản đăng nhập.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 3. Bảng sinh viên + Panel timeline bên phải -->
+    <div id="studentsLayout" class="students-layout">
+      <div class="card">
+        <div class="section-header">
+          <h2>Danh sách sinh viên LMS</h2>
+          <span class="muted">Bấm vào một dòng để xem timeline lịch sử đổi email</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã SV</th>
+                <th>Họ và tên</th>
+                <th>Email trên LMS</th>
+                <th>Cập nhật lần cuối</th>
+              </tr>
+            </thead>
+            <tbody id="lmsStudentsBody">
+              <tr><td colspan="4"><div class="skeleton-line"></div></td></tr>
+              <tr><td colspan="4"><div class="skeleton-line"></div></td></tr>
+              <tr><td colspan="4"><div class="skeleton-line"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="timelinePanel" class="card timeline-panel">
+        <div class="section-header">
+          <h2 id="timelineTitle">Lịch sử đổi email</h2>
+          <button class="btn-secondary" onclick="closeTimelinePanel()">Đóng</button>
+        </div>
+        <div id="timelineContent">
+          <p class="muted">Chọn một sinh viên để xem chi tiết.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Bảng Sync Logs -->
+    <div class="card">
+      <div class="section-header">
+        <h2>Lịch sử đồng bộ (Sync Logs)</h2>
+        <span id="logsSummaryText" class="muted">Đang tải...</span>
+      </div>
+
+      <div class="logs-toolbar">
+        <div class="tabs">
+          <button class="tab-btn active" data-status="ALL" onclick="setStatusFilter('ALL')">Tất cả</button>
+          <button class="tab-btn" data-status="SUCCESS" onclick="setStatusFilter('SUCCESS')">Thành công</button>
+          <button class="tab-btn" data-status="FAILED" onclick="setStatusFilter('FAILED')">Thất bại</button>
+        </div>
+        <div class="search-box">
+          <input
+            type="text"
+            id="logSearchInput"
+            placeholder="Tìm theo mã SV (vd: SV001)..."
+            oninput="onSearchInput()"
+          />
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th>Mã SV</th>
+              <th>Email cũ → Email mới</th>
+              <th>Mã HTTP</th>
+              <th>Trạng thái</th>
+              <th>Lý do lỗi</th>
+            </tr>
+          </thead>
+          <tbody id="syncLogsBody">
+            <tr><td colspan="6"><div class="skeleton-line"></div></td></tr>
+            <tr><td colspan="6"><div class="skeleton-line"></div></td></tr>
+            <tr><td colspan="6"><div class="skeleton-line"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <span id="paginationInfo">Trang 1 / 1</span>
+        <div class="pagination-actions">
+          <button id="prevPageBtn" class="btn-secondary" onclick="changePage(-1)">← Trước</button>
+          <button id="nextPageBtn" class="btn-secondary" onclick="changePage(1)">Sau →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal xác nhận Reset dữ liệu demo -->
+  <div id="resetModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Xác nhận Reset dữ liệu demo</h3>
+      <p>
+        Thao tác này sẽ <strong>xóa toàn bộ lịch sử Sync Logs</strong> và khôi phục lại 10 sinh viên trên LMS về email ban đầu. Bạn có chắc chắn muốn tiếp tục?
+      </p>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeResetModal()">Hủy</button>
+        <button id="confirmResetBtn" class="btn-danger" onclick="confirmResetDemo()">Xác nhận Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      statusFilter: 'ALL',
+      searchQuery: '',
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+      autoRefresh: true,
+      refreshTimerId: null,
+      selectedStudentId: null,
+      lastSeenLogId: null,
+      initializedLogs: false,
+      highlightedStudents: {}, // { student_id: timeoutId }
+    };
+
+    let searchDebounceId = null;
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text == null ? '' : String(text);
+      return div.innerHTML;
+    }
+
+    function formatDateTime(value) {
+      if (!value) return 'Chưa có';
+      const d = new Date(value);
+      return Number.isNaN(d.getTime()) ? 'Chưa có' : d.toLocaleString('vi-VN');
+    }
+
+    function showApiError(message) {
+      const banner = document.getElementById('apiErrorBanner');
+      document.getElementById('apiErrorMessage').textContent = message;
+      banner.classList.add('active');
+    }
+
+    function hideApiError() {
+      document.getElementById('apiErrorBanner').classList.remove('active');
+    }
+
+    function showToast(type, title, detail) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + (type === 'SUCCESS' ? 'success' : 'failed');
+      toast.innerHTML = `<strong>${escapeHtml(title)}</strong><br/><span>${escapeHtml(detail)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.remove();
+      }, 4000);
+    }
+
+    function highlightStudentRow(studentId) {
+      if (state.highlightedStudents[studentId]) {
+        clearTimeout(state.highlightedStudents[studentId]);
+      }
+
+      const applyHighlight = () => {
+        const row = document.querySelector(`tr.student-row[data-student-id="${CSS.escape(studentId)}"]`);
+        if (row) {
+          row.classList.add('just-synced');
+          const tag = row.querySelector('.synced-tag-slot');
+          if (tag) {
+            tag.innerHTML = '<span class="synced-tag">Vừa đồng bộ</span>';
+          }
+        }
+      };
+
+      applyHighlight();
+
+      state.highlightedStudents[studentId] = setTimeout(() => {
+        delete state.highlightedStudents[studentId];
+        const row = document.querySelector(`tr.student-row[data-student-id="${CSS.escape(studentId)}"]`);
+        if (row) {
+          row.classList.remove('just-synced');
+          const tag = row.querySelector('.synced-tag-slot');
+          if (tag) tag.innerHTML = '';
+        }
+      }, 5000);
+    }
+
+    async function fetchJson(url, options) {
+      const res = await fetch(url, options);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) {
+        throw new Error(data.message || `Lỗi API (HTTP ${res.status})`);
+      }
+      return data;
+    }
+
+    async function loadStats() {
+      const result = await fetchJson('/api/sync/stats');
+      const stats = result.data;
+      document.getElementById('statTotalStudents').textContent = stats.totalStudents;
+      document.getElementById('statSuccessCount').textContent = stats.successCount;
+      document.getElementById('statFailedCount').textContent = stats.failedCount;
+      document.getElementById('statLastSynced').textContent = formatDateTime(stats.lastSyncedAt);
+    }
+
+    async function loadMaintenanceState() {
+      const result = await fetchJson('/api/admin/maintenance');
+      applyMaintenanceUI(Boolean(result.maintenance));
+    }
+
+    function applyMaintenanceUI(enabled) {
+      const toggle = document.getElementById('maintenanceToggle');
+      const label = document.getElementById('maintenanceLabel');
+      const banner = document.getElementById('maintenanceBanner');
+      toggle.checked = enabled;
+      if (enabled) {
+        label.classList.add('danger-active');
+        banner.classList.add('active');
+      } else {
+        label.classList.remove('danger-active');
+        banner.classList.remove('active');
+      }
+    }
+
+    async function setMaintenance(enabled) {
+      try {
+        const result = await fetchJson('/api/admin/maintenance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled }),
+        });
+        applyMaintenanceUI(Boolean(result.maintenance));
+        hideApiError();
+      } catch (err) {
+        showApiError('Không thể cập nhật chế độ bảo trì: ' + err.message);
+        await loadMaintenanceState().catch(() => {});
+      }
+    }
+
+    function onMaintenanceToggle(event) {
+      setMaintenance(event.target.checked);
+    }
+
+    async function loadStudents() {
+      const tbody = document.getElementById('lmsStudentsBody');
+      const result = await fetchJson('/api/students');
+
+      if (!result.data.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="muted">Chưa có sinh viên nào.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = result.data
+        .map((sv) => {
+          const isSelected = state.selectedStudentId === sv.student_id;
+          const isHighlighted = Boolean(state.highlightedStudents[sv.student_id]);
+          const classes = ['student-row'];
+          if (isSelected) classes.push('selected');
+          if (isHighlighted) classes.push('just-synced');
+
+          return `
+            <tr class="${classes.join(' ')}" data-student-id="${escapeHtml(sv.student_id)}" onclick="selectStudent('${escapeHtml(sv.student_id)}')">
+              <td>
+                <strong>${escapeHtml(sv.student_id)}</strong>
+                <span class="synced-tag-slot">${isHighlighted ? '<span class="synced-tag">Vừa đồng bộ</span>' : ''}</span>
+              </td>
+              <td>${escapeHtml(sv.full_name)}</td>
+              <td>${escapeHtml(sv.email)}</td>
+              <td>${escapeHtml(formatDateTime(sv.updated_at))}</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function renderHttpBadge(httpStatus) {
+      if (httpStatus == null) return '<span class="http-badge">-</span>';
+      let cls = '';
+      if (httpStatus >= 200 && httpStatus < 300) cls = 'code-2xx';
+      else if (httpStatus >= 400 && httpStatus < 500) cls = 'code-4xx';
+      else if (httpStatus >= 500) cls = 'code-5xx';
+      return `<span class="http-badge ${cls}">${escapeHtml(httpStatus)}</span>`;
+    }
+
+    async function loadSyncLogs() {
+      const tbody = document.getElementById('syncLogsBody');
+      const params = new URLSearchParams({
+        page: String(state.page),
+        limit: String(state.limit),
+      });
+      if (state.statusFilter !== 'ALL') {
+        params.set('status', state.statusFilter);
+      }
+      if (state.searchQuery) {
+        params.set('q', state.searchQuery);
+      }
+
+      const result = await fetchJson(`/api/sync/logs?${params.toString()}`);
+      const logs = result.data || [];
+      const pagination = result.pagination || { page: 1, total: logs.length, totalPages: 1 };
+
+      state.page = pagination.page;
+      state.totalPages = pagination.totalPages;
+
+      document.getElementById('logsSummaryText').textContent = `Tổng ${pagination.total} bản ghi`;
+      document.getElementById('paginationInfo').textContent = `Trang ${pagination.page} / ${pagination.totalPages} (${pagination.total} dòng)`;
+      document.getElementById('prevPageBtn').disabled = pagination.page <= 1;
+      document.getElementById('nextPageBtn').disabled = pagination.page >= pagination.totalPages;
+
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">Không có lịch sử đồng bộ phù hợp.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = logs
+        .map((log) => {
+          const isSuccess = log.status === 'SUCCESS';
+          const rowClass = isSuccess ? 'row-success' : 'row-failed';
+          const pillClass = isSuccess ? 'status-success' : 'status-failed';
+          const oldEmailHtml = log.old_email
+            ? `<span class="email-old">${escapeHtml(log.old_email)}</span>`
+            : '<span class="muted">(trống)</span>';
+          const newEmailHtml = log.new_email
+            ? `<span class="email-new">${escapeHtml(log.new_email)}</span>`
+            : '<span class="muted">(trống)</span>';
+
+          return `
+            <tr class="${rowClass}">
+              <td>${escapeHtml(formatDateTime(log.synced_at))}</td>
+              <td><strong>${escapeHtml(log.student_id)}</strong></td>
+              <td>${oldEmailHtml}<span class="email-arrow">→</span>${newEmailHtml}</td>
+              <td>${renderHttpBadge(log.http_status)}</td>
+              <td><span class="status-pill ${pillClass}">${escapeHtml(log.status)}</span></td>
+              <td>${escapeHtml(log.error_message || '-')}</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    // Kiểm tra log mới nhất toàn hệ thống để bắn toast và highlight dòng sinh viên
+    async function checkNewLogsForNotifications() {
+      const latestRes = await fetchJson('/api/sync/logs?page=1&limit=5');
+      const latestLogs = latestRes.data || [];
+
+      if (!latestLogs.length) {
+        state.lastSeenLogId = null;
+        state.initializedLogs = true;
+        return;
+      }
+
+      const newestId = latestLogs[0].id;
+
+      if (!state.initializedLogs) {
+        state.lastSeenLogId = newestId;
+        state.initializedLogs = true;
+        return;
+      }
+
+      if (state.lastSeenLogId === null || newestId > state.lastSeenLogId) {
+        const newEntries = state.lastSeenLogId === null
+          ? [latestLogs[0]]
+          : latestLogs.filter((l) => l.id > state.lastSeenLogId).reverse();
+
+        state.lastSeenLogId = newestId;
+
+        for (const entry of newEntries) {
+          if (entry.status === 'SUCCESS') {
+            highlightStudentRow(entry.student_id);
+            showToast(
+              'SUCCESS',
+              `Đồng bộ thành công: ${entry.student_id}`,
+              `Email mới: ${entry.new_email} (HTTP ${entry.http_status || 200})`
+            );
+          } else {
+            showToast(
+              'FAILED',
+              `Đồng bộ thất bại: ${entry.student_id}`,
+              `${entry.error_message || 'Có lỗi xảy ra'} (HTTP ${entry.http_status || '-'})`
+            );
+          }
+        }
+      }
+    }
+
+    async function selectStudent(studentId) {
+      state.selectedStudentId = studentId;
+      document.getElementById('studentsLayout').classList.add('panel-open');
+      document.getElementById('timelinePanel').classList.add('open');
+      document.getElementById('timelineTitle').textContent = `Timeline đồng bộ: ${studentId}`;
+
+      // Highlight dòng đang chọn
+      document.querySelectorAll('tr.student-row').forEach((row) => {
+        row.classList.toggle('selected', row.dataset.studentId === studentId);
+      });
+
+      const content = document.getElementById('timelineContent');
+      content.innerHTML = '<div class="skeleton-line" style="margin-bottom:10px;"></div><div class="skeleton-line"></div>';
+
+      try {
+        const result = await fetchJson(`/api/sync/logs?student_id=${encodeURIComponent(studentId)}`);
+        const logs = result.data || [];
+        if (!logs.length) {
+          content.innerHTML = `<p class="muted">Sinh viên <strong>${escapeHtml(studentId)}</strong> chưa có lịch sử đồng bộ nào.</p>`;
+          return;
+        }
+
+        content.innerHTML = `
+          <ul class="timeline-list">
+            ${logs
+              .map((log) => {
+                const isFailed = log.status !== 'SUCCESS';
+                return `
+                  <li class="timeline-item ${isFailed ? 'failed' : ''}">
+                    <div class="timeline-time">${escapeHtml(formatDateTime(log.synced_at))} · HTTP ${escapeHtml(log.http_status || '-')}</div>
+                    <div>
+                      <span class="status-pill ${isFailed ? 'status-failed' : 'status-success'}">${escapeHtml(log.status)}</span>
+                    </div>
+                    <div style="margin-top: 6px;">
+                      <span class="email-old">${escapeHtml(log.old_email || '(trống)')}</span>
+                      <span class="email-arrow">→</span>
+                      <span class="email-new">${escapeHtml(log.new_email || '(trống)')}</span>
+                    </div>
+                    ${log.error_message ? `<div style="margin-top:4px; color:#991b1b;">Lý do: ${escapeHtml(log.error_message)}</div>` : ''}
+                  </li>
+                `;
+              })
+              .join('')}
+          </ul>
+        `;
+      } catch (err) {
+        content.innerHTML = `<p style="color:#b91c1c;">Không tải được timeline: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    function closeTimelinePanel() {
+      state.selectedStudentId = null;
+      document.getElementById('studentsLayout').classList.remove('panel-open');
+      document.getElementById('timelinePanel').classList.remove('open');
+      document.querySelectorAll('tr.student-row').forEach((row) => row.classList.remove('selected'));
+    }
+
+    function setStatusFilter(status) {
+      state.statusFilter = status;
+      state.page = 1;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.status === status);
+      });
+      loadSyncLogs().catch((err) => showApiError('Không thể lọc Sync Logs: ' + err.message));
+    }
+
+    function onSearchInput() {
+      clearTimeout(searchDebounceId);
+      searchDebounceId = setTimeout(() => {
+        state.searchQuery = document.getElementById('logSearchInput').value.trim();
+        state.page = 1;
+        loadSyncLogs().catch((err) => showApiError('Không thể tìm kiếm Sync Logs: ' + err.message));
+      }, 250);
+    }
+
+    function changePage(delta) {
+      const next = state.page + delta;
+      if (next < 1 || next > state.totalPages) return;
+      state.page = next;
+      loadSyncLogs().catch((err) => showApiError('Không thể chuyển trang Sync Logs: ' + err.message));
+    }
+
+    function toggleOwnership() {
+      const body = document.getElementById('ownershipBody');
+      const icon = document.getElementById('ownershipToggleIcon');
+      const isOpen = body.classList.toggle('open');
+      icon.textContent = isOpen ? 'Thu gọn ▲' : 'Mở rộng ▼';
+    }
+
+    function openResetModal() {
+      document.getElementById('resetModal').classList.add('open');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.remove('open');
+    }
+
+    async function confirmResetDemo() {
+      const btn = document.getElementById('confirmResetBtn');
+      btn.disabled = true;
+      btn.textContent = 'Đang reset...';
+
+      try {
+        await fetchJson('/api/admin/reset', { method: 'POST' });
+        state.lastSeenLogId = null;
+        state.initializedLogs = false;
+        state.page = 1;
+        closeResetModal();
+        closeTimelinePanel();
+        await refreshAll(true);
+        showToast('SUCCESS', 'Reset dữ liệu thành công', 'Đã xóa toàn bộ SyncLog và khôi phục 10 sinh viên gốc.');
+      } catch (err) {
+        showApiError('Lỗi khi reset dữ liệu demo: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Xác nhận Reset';
+      }
+    }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      if (!state.autoRefresh) return;
+      state.refreshTimerId = setInterval(() => {
+        refreshAll(false);
+      }, 5000);
+    }
+
+    function stopAutoRefresh() {
+      if (state.refreshTimerId) {
+        clearInterval(state.refreshTimerId);
+        state.refreshTimerId = null;
+      }
+    }
+
+    function onAutoRefreshToggle(event) {
+      state.autoRefresh = event.target.checked;
+      document.getElementById('autoRefreshText').textContent = state.autoRefresh
+        ? 'Auto-refresh (5s): Bật'
+        : 'Auto-refresh (5s): Tắt';
+      if (state.autoRefresh) {
+        startAutoRefresh();
+      } else {
+        stopAutoRefresh();
+      }
+    }
+
+    async function refreshAll(manual = false) {
+      try {
+        await checkNewLogsForNotifications();
+        const tasks = [loadStats(), loadMaintenanceState(), loadStudents(), loadSyncLogs()];
+        if (state.selectedStudentId) {
+          tasks.push(selectStudent(state.selectedStudentId));
+        }
+        await Promise.all(tasks);
+        hideApiError();
+      } catch (err) {
+        showApiError('Không thể tải dữ liệu từ LMS API: ' + err.message);
+        if (manual) {
+          console.error('[LMS UI] Refresh thất bại:', err);
+        }
+      }
+    }
+
+    refreshAll(false);
+    startAutoRefresh();
+  </script>
+</body>
+</html>
